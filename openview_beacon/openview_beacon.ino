@@ -5,10 +5,10 @@
 #include <esp_gap_ble_api.h>
 
 // =====================================================
-// FIRMWARE v3 — BALIZAS OpenView (NAV_BLE_01 a NAV_BLE_06)
+// FIRMWARE v3 — BALIZAS OpenView (NAV_BLE_01 a NAV_BLE_07)
 // =====================================================
 //
-// MISMO archivo para las 6 balizas. Lo único que cambias al subirlo es BEACON_ID.
+// MISMO archivo para las 7 balizas. Lo único que cambias al subirlo es BEACON_ID.
 // La potencia de cada baliza sale sola de la tabla TX_POR_BALIZA (sección 3).
 //
 // Qué cambia respecto a la v2:
@@ -22,14 +22,16 @@
 //   3. El nivel de potencia que viaja en los datos de fabricante es el REAL aplicado,
 //      así la app sabe que esa baliza está recortada y avisa si su calibración es de
 //      otra potencia.
+//   4. (27-nov-2026) Se agrega la baliza 07 (puente USB CP210x, como 01 y 03 -> -3 dBm,
+//      sin medir aún: confirmar con el asistente de calibración).
 //
 // Pasos por cada ESP32:
-//   1. Cambia BEACON_ID (1 a 6). NADA más.
+//   1. Cambia BEACON_ID (1 a 7). NADA más.
 //   2. Sube el código (Verify -> Upload).
 //   3. Monitor Serie a 115200 y comprueba la línea
 //        "TX REAL: nivel N = X dBm (tabla: nivel N)"
-//      01 y 03 deben decir nivel 3 = -3 dBm; 02, 04, 05 y 06 nivel 7 = +9 dBm.
-//   4. En la app: vuelve a CALIBRAR 01 y 03 con el asistente (la calibración anterior
+//      01, 03 y 07 deben decir nivel 3 = -3 dBm; 02, 04, 05 y 06 nivel 7 = +9 dBm.
+//   4. En la app: vuelve a CALIBRAR 01, 03 y 07 con el asistente (la calibración anterior
 //      era de +9 dBm y ya no vale) y borra sus huellas de la prueba guiada.
 //
 // Cómo afinar (después de calibrar):
@@ -44,14 +46,14 @@
 // =====================================================
 // 1) NÚMERO DE ESTA BALIZA
 // =====================================================
-#define BEACON_ID 3   // <-- cambia SOLO este número: 1, 2, 3, 4, 5 o 6
+#define BEACON_ID 7   // <-- cambia SOLO este número: del 1 al 7
 
-#if (BEACON_ID < 1) || (BEACON_ID > 6)
-  #error "BEACON_ID debe ser un numero entre 1 y 6"
+#if (BEACON_ID < 1) || (BEACON_ID > 7)
+  #error "BEACON_ID debe ser un numero entre 1 y 7"
 #endif
 
 // =====================================================
-// 2) PARÁMETROS COMUNES (iguales en las 6)
+// 2) PARÁMETROS COMUNES (iguales en las 7)
 // =====================================================
 #define FW_VERSION    3
 #define SERVICE_UUID  "12345678-1234-1234-1234-123456789001"   // igual que TARGET_SERVICE_UUID en la app
@@ -64,14 +66,15 @@
 // =====================================================
 // 3) POTENCIA DE CADA BALIZA (índice = BEACON_ID)
 // =====================================================
-static const esp_power_level_t TX_POR_BALIZA[7] = {
+static const esp_power_level_t TX_POR_BALIZA[8] = {
   ESP_PWR_LVL_P9,   // (sin uso)
   ESP_PWR_LVL_N3,   // 01: CP210x, mismo fabricante que la 03 -> -3 dBm (sin medir aún: confirmar con el asistente)
   ESP_PWR_LVL_P9,   // 02: CH340 -> +9 dBm
   ESP_PWR_LVL_N3,   // 03: CP210x, ~15 dB más fuerte medida -> -3 dBm (recorte de 12 dB)
   ESP_PWR_LVL_P9,   // 04: CH340 -> +9 dBm
   ESP_PWR_LVL_P9,   // 05: CH340 -> +9 dBm
-  ESP_PWR_LVL_P9    // 06: CH340 -> +9 dBm
+  ESP_PWR_LVL_P9,   // 06: CH340 -> +9 dBm
+  ESP_PWR_LVL_N3    // 07: CP210x, como 01 y 03 -> -3 dBm (sin medir aún: confirmar con el asistente)
 };
 #define TX_POWER (TX_POR_BALIZA[BEACON_ID])
 
